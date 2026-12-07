@@ -1,0 +1,58 @@
+NovaTech API client run: 2026-12-05T19:45:19
+Server: http://127.0.0.1:8000
+
+--- Step 1: Health check
+>>> GET /health
+<<< HTTP 200
+{"service": "NovaTech API", "status": "up"}
+
+--- Step 1: GET initial device list
+>>> GET /api/devices
+<<< HTTP 200
+[20 items] first item: {"id": 1, "hostname": "router-01", "ip_address": "10.50.0.11", "device_type": "router", "location": "Miami", "status": "up"}
+
+--- Step 2: POST a new test device
+>>> POST /api/devices  body={"hostname": "client-test-switch", "ip_address": "10.50.77.10", "device_type": "switch", "location": "Test Lab", "status": "up"}
+<<< HTTP 201
+{"message": "Device created", "id": 21}
+
+--- Step 2b: POST the same device again (expect 409)
+>>> POST /api/devices  body={"hostname": "client-test-switch", "ip_address": "10.50.77.10", "device_type": "switch", "location": "Test Lab", "status": "up"}
+<<< HTTP 409
+{"error": "A device with this hostname or IP address already exists"}
+
+--- Step 3: PUT status to down
+>>> PUT /api/devices/21  body={"status": "down"}
+<<< HTTP 200
+{"id": 21, "hostname": "client-test-switch", "ip_address": "10.50.77.10", "device_type": "switch", "location": "Test Lab", "status": "down"}
+
+--- Step 3b: PUT invalid status (expect 400)
+>>> PUT /api/devices/21  body={"status": "broken"}
+<<< HTTP 400
+{"error": "Invalid status; use up, down, or maintenance"}
+
+--- Step 4: GET the updated device
+>>> GET /api/devices/21
+<<< HTTP 200
+{"id": 21, "hostname": "client-test-switch", "ip_address": "10.50.77.10", "device_type": "switch", "location": "Test Lab", "status": "down"}
+
+--- Step 5: DELETE the test device
+>>> DELETE /api/devices/21
+<<< HTTP 200
+{"message": "Device deleted", "id": 21}
+
+--- Step 6: GET the deleted device (expect 404)
+>>> GET /api/devices/21
+<<< HTTP 404
+{"error": "Device not found"}
+
+===== SUMMARY =====
+GET    /health               HTTP 200
+GET    /api/devices          HTTP 200
+POST   /api/devices          HTTP 201
+POST   /api/devices          HTTP 409
+PUT    /api/devices/21       HTTP 200
+PUT    /api/devices/21       HTTP 400
+GET    /api/devices/21       HTTP 200
+DELETE /api/devices/21       HTTP 200
+GET    /api/devices/21       HTTP 404
